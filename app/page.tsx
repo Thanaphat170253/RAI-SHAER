@@ -1,90 +1,119 @@
-'use client'
+"use client";
 
-import { useRouter } from 'next/navigation'
-import { ShieldCheck, Tractor, Users, ArrowRight } from 'lucide-react'
+import { useState } from "react";
+import Link from "next/link";
+import styles from "./landing.module.css";
+import AuthStatus from "./components/AuthStatus";
 
-export default function HomePage() {
-  const router = useRouter()
+type TabName = "home" | "tractor" | "work" | "shield" | "phone";
+type IconName = "tractor" | "work" | "shield" | "phone" | "arrow" | "leaf" | "user";
+
+function Icon({ name, className }: { name: IconName; className?: string }) {
+  const paths: Record<IconName, string[]> = {
+    tractor: ["M7 16a4 4 0 1 0 0 .01", "M19 18a2 2 0 1 0 0 .01", "M7 12V5h6l3 8h3a2 2 0 0 1 2 2v1", "M11 18h6", "M8 9h6"],
+    work: ["M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2", "M4 7h16a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"],
+    shield: ["M12 3 3 7v5c0 5 5 8 9 10 4-2 9-5 9-10V7l-9-4Z", "m8 12 3 3 5-6"],
+    phone: ["M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a15 15 0 0 1-7-7l2-2-2-5Z"],
+    arrow: ["M4 12h16", "m14 6 6 6-6 6"],
+    leaf: ["M12 21V11", "M12 16C5 16 3 12 3 6c6 0 9 3 9 8", "M12 12c0-6 3-9 9-9 0 6-3 9-9 9"],
+    user: ["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"]
+  };
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between bg-gray-900 text-white overflow-hidden">
-      {/* Background Image with Overlay */}
-      <div 
-        className="absolute inset-0 z-0 bg-cover bg-center opacity-40 scale-105 transition-transform duration-1000"
-        style={{ backgroundImage: `url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?q=80&w=2000&auto=format&fit=crop')` }}
-      />
-      <div className="absolute inset-0 bg-linear-to-t from-gray-950 via-gray-900/60 to-transparent z-0" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      {paths[name].map((path) => <path key={path} d={path} />)}
+    </svg>
+  );
+}
 
-      {/* Header / Navbar */}
-      <header className="relative z-10 max-w-7xl mx-auto w-full px-6 py-6 flex justify-between items-center">
-        <div className="flex items-center space-x-3">
-          <div className="bg-emerald-600 p-2.5 rounded-xl shadow-lg">
-            <Tractor className="w-6 h-6 text-white" />
+export default function AppHome() {
+  const [activeTab, setActiveTab] = useState<TabName>("home");
+
+  return (
+    <div className={styles.appContainer}>
+      <div className={styles.cleanBg} />
+
+
+      {/* Content */}
+      <main className={styles.appContent}>
+        <AuthStatus />
+                {activeTab === "home" && (
+          <div className={styles.heroSection}>
+            <div className={styles.heroText}>
+              <span className={styles.tagline}>WE ARE SMART FARMING NETWORK</span>
+              <h1 className={styles.heroTitle}>
+                เราสร้างแพลตฟอร์มที่ทำให้เกษตรกร <span className={styles.highlight}>มีชีวิตที่ดีและง่ายขึ้น</span>
+              </h1>
+              <p className={styles.heroDesc}>
+                รวมรถทางการเกษตร งานจ้าง ประกันภัย และเบอร์ติดต่อหน่วยงานสำคัญ ไว้ในที่เดียว เพื่อขับเคลื่อนเกษตรไทยสู่อนาคต
+              </p>
+              <div className={styles.heroActions}>
+                <Link href="/login?mode=register" className={styles.primaryAction}>เริ่มต้นใช้งาน</Link>
+              </div>
+            </div>
           </div>
-          <span className="text-2xl font-extrabold tracking-wider bg-linear-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
-            RAI SHARE
-          </span>
-        </div>
-        <button
-          onClick={() => router.push('/login')}
-          className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-sm font-semibold tracking-wide transition-all duration-300 cursor-pointer shadow-sm hover:shadow"
-        >
-          เข้าสู่ระบบ / สมัครสมาชิก
-        </button>
-      </header>
+        )}
 
-      {/* Hero Content */}
-      <main className="relative z-10 max-w-5xl mx-auto px-6 py-12 text-center my-auto">
-        <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm font-medium mb-6 backdrop-blur-sm">
-          <ShieldCheck className="w-4 h-4" />
-          <span>แพลตฟอร์มบริหารจัดการและแบ่งปันเครื่องจักรกลทางการเกษตรมาตรฐานสากล</span>
-        </div>
-
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
-          ยืมง่าย ใช้ร่วมกัน <br />
-          <span className="bg-linear-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-            เพิ่มประสิทธิภาพเกษตรไทยยุคใหม่
-          </span>
-        </h1>
-
-        <p className="text-lg md:text-xl text-gray-300 max-w-2xl mx-auto mb-10 font-light leading-relaxed">
-          เชื่อมโยงเครือข่ายเกษตรกร ลดต้นทุน เพิ่มรายได้ และเข้าถึงเครื่องมือทางการเกษตรคุณภาพสูงได้อย่างไร้รอยต่อ
-        </p>
-
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
-          <button
-            onClick={() => router.push('/login')}
-            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-lg shadow-xl shadow-emerald-900/30 transition-all duration-300 flex items-center justify-center space-x-2 cursor-pointer group"
-          >
-            <span>เริ่มต้นใช้งานระบบ</span>
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </button>
-        </div>
-
-        {/* Feature Highlights Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-20 text-left">
-          <div className="p-6 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 hover:border-emerald-500/40 transition">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 font-bold">01</div>
-            <h3 className="text-lg font-bold mb-2">ค้นหาและจองง่ายดาย</h3>
-            <p className="text-gray-400 text-sm">เลือกรถไถและเครื่องจักรที่ตรงกับความต้องการ พร้อมข้อมูลติดต่อเจ้าของชัดเจน</p>
+        {activeTab === "tractor" && (
+          <div className={styles.pageSection}>
+            <div className={styles.sectionIcon}><Icon name="tractor" /></div>
+            <h3>ระบบหารถทางการเกษตร</h3>
+            <p>ค้นหารถเกี่ยวข้าว รถไถ รถแทรกเตอร์ พร้อมจองคิวและตกลงราคาได้ทันที</p>
+            <button className={styles.primaryAction} onClick={() => setActiveTab("home")}>กลับหน้าหลัก</button>
           </div>
-          <div className="p-6 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 hover:border-emerald-500/40 transition">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 font-bold">02</div>
-            <h3 className="text-lg font-bold mb-2">เครือข่ายที่น่าเชื่อถือ</h3>
-            <p className="text-gray-400 text-sm">ระบบยืนยันตัวตนและความปลอดภัยสูง มั่นใจได้ในการทำธุรกรรมทุกขั้นตอน</p>
+        )}
+
+        {activeTab === "work" && (
+          <div className={styles.pageSection}>
+            <div className={styles.sectionIcon}><Icon name="work" /></div>
+            <h3>ตลาดงานจ้างเกษตรกร</h3>
+            <p>ประกาศหาคนงานเก็บเกี่ยว หว่านปุ๋ย หรือรับจ้างทำงานในไร่นาได้อย่างสะดวกรวดเร็ว</p>
+            <button className={styles.primaryAction} onClick={() => setActiveTab("home")}>กลับหน้าหลัก</button>
           </div>
-          <div className="p-6 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 hover:border-emerald-500/40 transition">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 font-bold">03</div>
-            <h3 className="text-lg font-bold mb-2">ลดต้นทุน เพิ่มผลผลิต</h3>
-            <p className="text-gray-400 text-sm">ช่วยให้เกษตรกรเข้าถึงเครื่องมือราคาประหยัดโดยไม่ต้องลงทุนซื้อใหม่ทั้งหมด</p>
+        )}
+
+        {activeTab === "shield" && (
+          <div className={styles.pageSection}>
+            <div className={styles.sectionIcon}><Icon name="shield" /></div>
+            <h3>ประกันภัยทางการเกษตร</h3>
+            <p>เปรียบเทียบและเลือกแผนประกันภัยคุ้มครองพืชผลและความเสี่ยงภัยแล้ง/น้ำท่วม</p>
+            <button className={styles.primaryAction} onClick={() => setActiveTab("home")}>กลับหน้าหลัก</button>
           </div>
-        </div>
+        )}
+
+        {activeTab === "phone" && (
+          <div className={styles.pageSection}>
+            <div className={styles.sectionIcon}><Icon name="phone" /></div>
+            <h3>เบอร์โทรศัพท์หน่วยงานสำคัญ</h3>
+            <p>รวมเบอร์สายด่วนกรมชลประทาน เกษตรจังหวัด และหน่วยช่วยเหลือเกษตรกรฉุกเฉิน</p>
+            <button className={styles.primaryAction} onClick={() => setActiveTab("home")}>กลับหน้าหลัก</button>
+          </div>
+        )}
       </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-white/10 py-6 text-center text-gray-500 text-sm">
-        <p>&copy; 2026 RAI SHARE. สงวนลิขสิทธิ์ทุกประการ.</p>
-      </footer>
+      {/* Bottom Navigation Bar */}
+      <nav className={styles.bottomNav}>
+        <button className={`${styles.navItem} ${activeTab === "home" ? styles.active : ""}`} onClick={() => setActiveTab("home")}>
+          <span style={{ fontSize: "18px" }}>🏠</span>
+          <span>หน้าแรก</span>
+        </button>
+        <button className={`${styles.navItem} ${activeTab === "tractor" ? styles.active : ""}`} onClick={() => setActiveTab("tractor")}>
+          <Icon name="tractor" />
+          <span>หารถ</span>
+        </button>
+        <button className={`${styles.navItem} ${activeTab === "work" ? styles.active : ""}`} onClick={() => setActiveTab("work")}>
+          <Icon name="work" />
+          <span>งานจ้าง</span>
+        </button>
+        <button className={`${styles.navItem} ${activeTab === "shield" ? styles.active : ""}`} onClick={() => setActiveTab("shield")}>
+          <Icon name="shield" />
+          <span>ประกันภัย</span>
+        </button>
+        <button className={`${styles.navItem} ${activeTab === "phone" ? styles.active : ""}`} onClick={() => setActiveTab("phone")}>
+          <Icon name="phone" />
+          <span>เบอร์ติดต่อ</span>
+        </button>
+      </nav>
     </div>
-  )
+  );
 }

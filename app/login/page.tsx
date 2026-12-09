@@ -1,134 +1,273 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
-import { Tractor, Mail, Lock, ArrowLeft, Sparkles, Eye, EyeOff } from 'lucide-react'
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabase } from "../lib/supabase";
+import { normalizeThaiPhone, phoneToEmail } from "../lib/phone";
+import styles from "./login.module.css";
+
+type Mode = "login" | "register";
+type Notice = { type: "error" | "success"; text: string } | null;
+const TERMS_VERSION = "1.0"; // เปลี่ยนเลขทุกครั้งที่แก้เนื้อหาเงื่อนไข
+
+
+// แปลง Error จาก Supabase เป็นภาษาไทย
+function toThaiError(message: string) {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "เบอร์มือถือหรือรหัสผ่านไม่ถูกต้อง";
+  if (m.includes("already registered")) return "เบอร์นี้สมัครแล้ว กรุณากดแท็บเข้าสู่ระบบ";
+  if (m.includes("email not confirmed")) return "บัญชีนี้ค้างการยืนยัน ให้ลบผู้ใช้นี้ใน Supabase แล้วสมัครใหม่";
+  if (m.includes("email rate limit")) return "Supabase ยังเปิด Confirm email อยู่ ต้องปิดก่อน";
+  if (m.includes("rate limit")) return "ลองบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่";
+  return "เกิดข้อผิดพลาด: " + message;
+}
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [isSignUp, setIsSignUp] = useState(false)
-  const supabase = createClient()
-  const router = useRouter()
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>("login");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [acceptMarketing, setAcceptMarketing] = useState(false);
 
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
 
-    if (isSignUp) {
-      const { error } = await supabase.auth.signUp({ email, password })
-      if (error) {
-        alert('เกิดข้อผิดพลาด: ' + error.message)
-      } else {
-        alert('สมัครสมาชิกสำเร็จ! กรุณาตรวจสอบอีเมลเพื่อยืนยันตัวตน (หรือเข้าสู่ระบบได้เลยหากปิดระบบยืนยันอีเมล)')
-        setIsSignUp(false)
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) {
-        alert('เข้าสู่ระบบไม่สำเร็จ: ' + error.message)
-      } else {
-        router.push('/dashboard')
-      }
+  const isRegister = mode === "register";
+
+  // รองรับลิงก์ /login?mode=register
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "register") setMode("register");
+  }, []);
+  // ถ้าล็อกอินอยู่แล้ว → ไปหน้า /home ทันที
+useEffect(() => {
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) router.replace("/home");
+  });
+}, [router]);
+
+
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setNotice(null);
+    setPassword("");
+    setConfirmPassword("");
+    setAcceptTerms(false);
+    setAcceptMarketing(false);
+
+  };
+
+  const handleSubmit = async () => {
+    setNotice(null);
+
+    // 1) ตรวจข้อมูลก่อนส่ง
+    const cleanPhone = normalizeThaiPhone(phone);
+    if (!cleanPhone) {
+      setNotice({ type: "error", text: "กรุณากรอกเบอร์มือถือ 10 หลัก เช่น 0812345678" });
+      return;
     }
-    setLoading(false)
-  }
+    if (password.length < 6) {
+      setNotice({ type: "error", text: "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร" });
+      return;
+    }
+    if (isRegister && password !== confirmPassword) {
+      if (isRegister && !acceptTerms) {
+  setNotice({
+    type: "error",
+    text: "กรุณายอมรับข้อกำหนดการใช้งานและนโยบายความเป็นส่วนตัวก่อนสมัครสมาชิก",
+  });
+  return;
+}
+
+      setNotice({ type: "error", text: "รหัสผ่านทั้ง 2 ช่องไม่ตรงกัน" });
+      return;
+    }
+
+    // 2) ส่งข้อมูลไป Supabase
+    setLoading(true);
+    const email = phoneToEmail(cleanPhone);
+
+    try {
+      if (isRegister) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+  data: {
+    phone: cleanPhone,
+    terms_version: TERMS_VERSION,                  // เวอร์ชันเงื่อนไขที่ยอมรับ
+    terms_accepted_at: new Date().toISOString(),   // เวลาที่กดยอมรับ
+    marketing_consent: acceptMarketing,            // ยินยอมรับข่าวสารหรือไม่
+    marketing_consent_at: acceptMarketing ? new Date().toISOString() : null,
+  },
+},
+
+        });
+        if (error) throw error;
+
+        // ไม่มี session แปลว่า Supabase ยังเปิด Confirm email อยู่
+        if (!data.session) {
+          setNotice({ type: "error", text: "สมัครแล้วแต่เข้าระบบไม่ได้ เพราะ Supabase ยังเปิด Confirm email อยู่" });
+          setLoading(false);
+          return;
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+
+      // 3) สำเร็จ → พาไปหน้าแรก
+      setNotice({
+        type: "success",
+        text: isRegister ? "สมัครสมาชิกสำเร็จ! กำลังพาไปหน้าแรก..." : "เข้าสู่ระบบสำเร็จ! กำลังพาไปหน้าแรก...",
+      });
+      setTimeout(() => router.replace("/home"), 800);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setNotice({ type: "error", text: toThaiError(message) });
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-gray-900 text-white overflow-hidden p-6">
-      {/* Background Image with Overlay */}
-      <div 
-        className="absolute inset-0 z-0 bg-cover bg-center opacity-30 scale-105 transition-transform duration-1000"
-        style={{ backgroundImage: `url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?q=80&w=2000&auto=format&fit=crop')` }}
-      />
-      <div className="absolute inset-0 bg-linear-to-t from-gray-950 via-gray-900/80 to-transparent z-0" />
+    <div className={styles.page}>
+      <Link href="/" className={styles.backLink}>
+        ← กลับหน้าแรก
+      </Link>
 
-      {/* Back to Home Button */}
-      <button
-        onClick={() => router.push('/')}
-        className="absolute top-6 left-6 z-20 flex items-center space-x-2 text-gray-300 hover:text-emerald-400 transition bg-white/5 hover:bg-white/10 px-4 py-2 rounded-xl backdrop-blur-md border border-white/10 cursor-pointer"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span className="text-sm font-medium">หน้าแรก</span>
-      </button>
+      <div className={styles.card}>
+        <div className={styles.logo}>🌾</div>
+        <h1 className={styles.title}>{isRegister ? "สมัครสมาชิกไร่แชร์" : "เข้าสู่ระบบไร่แชร์"}</h1>
+        <p className={styles.subtitle}>ใช้เบอร์มือถือและรหัสผ่าน ไม่ต้องใช้อีเมล</p>
 
-      {/* Auth Card */}
-      <div className="relative z-10 max-w-md w-full bg-gray-800/80 backdrop-blur-xl border border-white/10 p-8 rounded-3xl shadow-2xl">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-400 mb-4 shadow-inner">
-            <Tractor className="w-8 h-8" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight bg-linear-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
-            {isSignUp ? 'สร้างบัญชีใหม่' : 'ยินดีต้อนรับกลับมา'}
-          </h1>
-          <p className="text-gray-400 text-sm mt-1">
-            {isSignUp ? 'สมัครสมาชิกเพื่อใช้งานระบบ RAI SHARE' : 'เข้าสู่ระบบจัดการและจองรถไถ'}
-          </p>
+        {/* แท็บสลับ เข้าสู่ระบบ / สมัครสมาชิก */}
+        <div className={styles.tabs}>
+          <button
+            type="button"
+            className={`${styles.tab} ${!isRegister ? styles.tabActive : ""}`}
+            onClick={() => switchMode("login")}
+          >
+            เข้าสู่ระบบ
+          </button>
+          <button
+            type="button"
+            className={`${styles.tab} ${isRegister ? styles.tabActive : ""}`}
+            onClick={() => switchMode("register")}
+          >
+            สมัครสมาชิก
+          </button>
         </div>
 
-        <form onSubmit={handleAuth} className="space-y-5">
-          <div>
-            <label className="text-sm font-medium text-gray-300 mb-1.5 flex items-center space-x-2">
-              <Mail className="w-4 h-4 text-emerald-400" />
-              <span>อีเมล</span>
-            </label>
+        <form
+          className={styles.form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmit();
+          }}
+        >
+          <div className={styles.field}>
+            <label htmlFor="phone" className={styles.label}>เบอร์มือถือ</label>
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              id="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="0812345678"
+              maxLength={15}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className={styles.input}
               required
-              placeholder="name@example.com"
-              className="w-full px-4 py-3 bg-gray-900/90 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder-gray-500 transition"
             />
           </div>
 
-          <div>
-            <label className="text-sm font-medium text-gray-300 mb-1.5 flex items-center space-x-2">
-              <Lock className="w-4 h-4 text-emerald-400" />
-              <span>รหัสผ่าน</span>
-            </label>
-            <div className="relative">
+          <div className={styles.field}>
+            <label htmlFor="password" className={styles.label}>รหัสผ่าน</label>
+            <div className={styles.passwordBox}>
               <input
-                type={showPassword ? 'text' : 'password'}
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                placeholder="อย่างน้อย 6 ตัวอักษร"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                className={styles.input}
                 required
-                placeholder="••••••••"
-                className="w-full px-4 py-3 bg-gray-900/90 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder-gray-500 transition pr-12"
               />
               <button
                 type="button"
+                className={styles.eyeBtn}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-emerald-400 transition cursor-pointer"
               >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                {showPassword ? "ซ่อน" : "แสดง"}
               </button>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-semibold shadow-lg shadow-emerald-900/40 transition-all duration-300 flex items-center justify-center space-x-2 cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{loading ? 'กำลังดำเนินการ...' : isSignUp ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ'}</span>
+          {isRegister && (
+            <div className={styles.field}>
+              <label htmlFor="confirm" className={styles.label}>ยืนยันรหัสผ่าน</label>
+              <input
+                id="confirm"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="พิมพ์รหัสผ่านอีกครั้ง"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className={styles.input}
+                required
+              />
+            </div>
+          )}
+          
+          {isRegister && (
+  <div className={styles.consentBox}>
+    <label className={styles.checkRow}>
+      <input
+        type="checkbox"
+        className={styles.checkbox}
+        checked={acceptTerms}
+        onChange={(e) => setAcceptTerms(e.target.checked)}
+      />
+      <span>
+        ข้าพเจ้าได้อ่านและยอมรับ{" "}
+        <Link href="/terms" target="_blank" className={styles.consentLink}>
+          ข้อกำหนดการใช้งาน
+        </Link>{" "}
+        และรับทราบ{" "}
+        <Link href="/privacy" target="_blank" className={styles.consentLink}>
+          นโยบายความเป็นส่วนตัว
+        </Link>{" "}
+        <span className={styles.required}>*</span>
+      </span>
+    </label>
+
+    <label className={styles.checkRow}>
+      <input
+        type="checkbox"
+        className={styles.checkbox}
+        checked={acceptMarketing}
+        onChange={(e) => setAcceptMarketing(e.target.checked)}
+      />
+      <span>ยินยอมรับข่าวสารและโปรโมชันจากไร่แชร์ (ไม่บังคับ)</span>
+    </label>
+  </div>
+)}
+          {notice && (
+            <p className={notice.type === "error" ? styles.error : styles.success}>
+              {notice.text}
+            </p>
+          )}
+
+          <button type="submit" className={styles.submit} disabled={loading}>
+            {loading ? "กำลังดำเนินการ..." : isRegister ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
           </button>
         </form>
-
-        <div className="mt-6 text-center">
-          <button
-            type="button"
-            onClick={() => setIsSignUp(!isSignUp)}
-            className="text-sm text-gray-400 hover:text-emerald-400 transition cursor-pointer"
-          >
-            {isSignUp ? 'มีบัญชีอยู่แล้ว? เข้าสู่ระบบที่นี่' : 'ยังไม่มีบัญชีใช่ไหม? สมัครสมาชิกใหม่'}
-          </button>
-        </div>
       </div>
     </div>
-  )
+  );
 }
