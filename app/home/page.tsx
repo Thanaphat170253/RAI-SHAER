@@ -104,10 +104,10 @@ type Vehicle = {
 
 const CATEGORIES: { label: string; icon: IconName; href?: string }[] = [
   { label: "ผู้ให้เช่า", icon: "users", href: "/provider" },
-  { label: "ใบจอง", icon: "clipboard" },
-  { label: "จ้างงาน", icon: "briefcase" },
-  { label: "ประกัน", icon: "shield" },
-  { label: "เบอร์โทร", icon: "phone" },
+  { label: "รับซื้อใบอ้อย", icon: "clipboard" , href: "/sugarcane" },
+  { label: "จ้างงาน", icon: "briefcase" , href: "/jobs"},
+  { label: "ประกัน", icon: "shield" , href: "/insurance" },
+  { label: "เบอร์โทร", icon: "phone" , href: "/contacts" },
 ];
 
 const TYPES = ["ทั้งหมด", "รถไถ", "รถเกี่ยวข้าว", "รถดำนา", "โดรนพ่นยา", "รถบรรทุก", "อื่นๆ"];
@@ -276,7 +276,7 @@ export default function HomePage() {
               <div className={styles.topActions}>
                 <button type="button" className={styles.location}>
                   <Icon name="pin" size={16} />
-                  ขอนแก่น
+                  สระแก้ว
                   <Icon name="chevronDown" size={16} />
                 </button>
                 <button type="button" className={styles.iconBtn} aria-label="แจ้งเตือน" onClick={() => setTab("alerts")}>

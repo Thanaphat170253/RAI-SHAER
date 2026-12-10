@@ -6,8 +6,14 @@ import { useRouter } from "next/navigation";
 import { IBM_Plex_Sans_Thai } from "next/font/google";
 import { supabase } from "../lib/supabase";
 import { emailToPhone, normalizeThaiPhone } from "../lib/phone";
-import LocationPicker, { type LatLng } from "./LocationPicker";
+import dynamic from "next/dynamic";
+import type { LatLng } from "./LocationPicker";
 import styles from "./provider.module.css";
+const LocationPicker = dynamic(() => import("./LocationPicker"), {
+  ssr: false,
+  loading: () => <div className={styles.mapBox} />,
+});
+
 
 const font = IBM_Plex_Sans_Thai({
   subsets: ["thai", "latin"],

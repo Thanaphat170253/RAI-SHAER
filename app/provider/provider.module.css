@@ -326,11 +326,15 @@
 
 /* ===== แผนที่ ===== */
 .mapBox {
+  position: relative;
+  z-index: 0; /* กันแผนที่ลอยทับแถบหัวเวลาเลื่อนหน้า */
   height: 300px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
+  background: #eef2f0;
 }
+
 
 .mapBar {
   display: flex;
@@ -605,4 +609,9 @@
   .photoGrid {
     grid-template-columns: repeat(5, 1fr);
   }
+  .mapActions {
+  display: flex;
+  gap: 8px;
+}
+
 }

@@ -1,0 +1,263 @@
+.shell {
+  --primary: #0b6e4f;
+  --primary-dark: #08513a;
+  --primary-soft: #e9f4ef;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --accent-red: #dc2626;
+  --accent-yellow: #d97706;
+  min-height: 100vh;
+  background: #f5f7f6;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== ส่วนหัว ===== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.backBtn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.topTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.topSub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ===== เนื้อหาหลัก ===== */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0b6e4f, #08513a);
+  color: #fff;
+}
+
+.bannerTitle {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bannerText {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+/* กริดหมวดหมู่ประกัน */
+.sectionTitle {
+  margin: 0 0 16px 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(11, 110, 79, 0.08);
+  border-color: #b7d3c6;
+}
+
+/* ป้ายกำกับบนการ์ด */
+.badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.badgeRec {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.badgeHot {
+  background: #fef2f2;
+  color: var(--accent-red);
+}
+
+.badgeWarn {
+  background: #fffbeb;
+  color: var(--accent-yellow);
+}
+
+.iconWrap {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.cardName {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cardDesc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Modal รายละเอียด */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  animation: popIn 0.2s ease;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modalTitle {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.modalDesc {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.modalList {
+  margin: 0 0 20px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.modalList li {
+  margin-bottom: 6px;
+}
+
+.modalActions {
+  display: flex;
+  gap: 10px;
+}
+
+.btnPrimary,
+.btnSecondary {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btnPrimary {
+  border: none;
+  background: var(--primary);
+  color: #fff;
+}
+
+.btnSecondary {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .container {
+    padding: 24px 24px 48px;
+  }
+}
